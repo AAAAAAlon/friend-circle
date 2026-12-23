@@ -22,6 +22,9 @@ func main() {
 		slog.Error("load config failed", "error", err)
 		os.Exit(1)
 	}
+	if cfg.FriendsURL == "" {
+		slog.Warn("未配置 FRIENDS_URL，友链同步功能不可用（POST /v1/friends/sync 将返回 503）")
+	}
 	// 第二步：开数据库
 	db, err := store.Open(cfg.DBPath)
 	if err != nil {

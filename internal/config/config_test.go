@@ -6,7 +6,7 @@ import (
 )
 
 func TestLoadDefaults(t *testing.T) {
-	t.Setenv(EnvHttpAddr, "")
+	t.Setenv(EnvHTTPAddr, "")
 	t.Setenv(EnvDBPath, "")
 	t.Setenv(EnvCrawlWorkers, "")
 	t.Setenv(EnvCrawlTimeout, "")
@@ -32,7 +32,7 @@ func TestLoadDefaults(t *testing.T) {
 }
 
 func TestLoadFromEnv(t *testing.T) {
-	t.Setenv(EnvHttpAddr, "0.0.0.0:19090")
+	t.Setenv(EnvHTTPAddr, "0.0.0.0:19090")
 	t.Setenv(EnvDBPath, "/tmp/custom.db")
 	t.Setenv(EnvCrawlWorkers, "8")
 	t.Setenv(EnvCrawlTimeout, "1500ms")
@@ -73,7 +73,7 @@ func TestLoadInvalid(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Setenv(EnvHttpAddr, "")
+			t.Setenv(EnvHTTPAddr, "")
 			t.Setenv(EnvDBPath, "")
 			t.Setenv(EnvCrawlWorkers, "")
 			t.Setenv(EnvCrawlTimeout, "")
@@ -85,4 +85,51 @@ func TestLoadInvalid(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestLoadFriendsURL(t *testing.T) {
+	t.Run("合法地址", func(t *testing.T) {
+		// 清空其他变量，只设置本用例关心的
+		t.Setenv(EnvHTTPAddr, "")
+		t.Setenv(EnvDBPath, "")
+		t.Setenv(EnvCrawlWorkers, "")
+		t.Setenv(EnvCrawlTimeout, "")
+		t.Setenv(EnvFriendsURL, "https://blog.alon.com/friends.json")
+
+		cfg, err := Load()
+		if err != nil {
+			t.Fatalf("合法地址不应报错: %v", err)
+		}
+		if cfg.FriendsURL != "https://blog.alon.com/friends.json" {
+			t.Errorf("FriendsURL 解析不对: %q", cfg.FriendsURL)
+		}
+	})
+
+	t.Run("非法地址", func(t *testing.T) {
+		t.Setenv(EnvHTTPAddr, "")
+		t.Setenv(EnvDBPath, "")
+		t.Setenv(EnvCrawlWorkers, "")
+		t.Setenv(EnvCrawlTimeout, "")
+		t.Setenv(EnvFriendsURL, "not-a-url") // 没有 http/https scheme
+
+		if _, err := Load(); err == nil {
+			t.Error("非法地址应报错")
+		}
+	})
+
+	t.Run("默认不启用", func(t *testing.T) {
+		t.Setenv(EnvHTTPAddr, "")
+		t.Setenv(EnvDBPath, "")
+		t.Setenv(EnvCrawlWorkers, "")
+		t.Setenv(EnvCrawlTimeout, "")
+		t.Setenv(EnvFriendsURL, "")
+
+		cfg, err := Load()
+		if err != nil {
+			t.Fatalf("空串不应报错: %v", err)
+		}
+		if cfg.FriendsURL != "" {
+			t.Errorf("未配置时应为空串，实际: %q", cfg.FriendsURL)
+		}
+	})
 }
