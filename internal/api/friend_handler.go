@@ -94,7 +94,7 @@ func (h *Handler) getFriend(c *gin.Context) {
 func (h *Handler) createFriend(c *gin.Context) {
 	var req createFriendRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "参数错误" + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": bindErrorMessage(err)})
 		return
 	}
 	validate := validateFriendURLs(req)
@@ -128,7 +128,7 @@ func (h *Handler) updateFriend(c *gin.Context) {
 	}
 	var req createFriendRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "参数错误" + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": bindErrorMessage(err)})
 		return
 	}
 	validate := validateFriendURLs(req)
