@@ -1,0 +1,15 @@
+# air 配置文件：保存时自动重编译重启，替代手动 pkill + go run
+root = "."
+tmp_dir = "tmp"
+
+[build]
+bin = "./tmp/friend-circle"                        # 编译产物位置
+cmd = "go build -o ./tmp/friend-circle ./cmd/server" # 构建命令：目标包
+delay = 1000                                       # 文件变动后等 1 秒再触发（防抖）
+exclude_dir = ["data", "tmp", ".git", ".idea"]     # 忽略：db 文件变动不能触发重启（会死循环！）
+exclude_regex = ["_test.go"]                       # 改测试文件不重启服务
+include_ext = ["go", "toml"]                       # 只盯这些后缀
+stop_on_error = true                               # 编译失败时不重启旧进程（保留报错现场）
+
+[misc]
+clean_on_exit = true                               # 退出时清理 tmp/
