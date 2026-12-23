@@ -12,6 +12,10 @@ func NewRouter(db *gorm.DB) *gin.Engine {
 
 	r.GET("/healthz", h.healthz)
 	r.GET("/v1/articles", h.listArticles)
-
+	r.GET("/v1/friends", h.listFriends)
+	r.GET("/v1/friends/:id", h.getFriend)
+	r.POST("/v1/friends", h.createFriend)
+	r.PUT("/v1/friends/:id", h.updateFriend)
+	r.DELETE("/v1/friends/:id", h.deleteFriend)
 	return r
 }

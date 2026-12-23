@@ -6,16 +6,21 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/AAAAAAlon/friend-circle/internal/store"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
 
 type Handler struct {
-	db *gorm.DB
+	db      *gorm.DB
+	friends *store.FriendStore
 }
 
 func NewHandler(db *gorm.DB) *Handler {
-	return &Handler{db: db}
+	return &Handler{
+		db:      db,
+		friends: store.NewFriendStore(db),
+	}
 }
 
 // healthz 处理 GET /healthz。

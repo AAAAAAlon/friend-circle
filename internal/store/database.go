@@ -24,7 +24,8 @@ func Open(dbPath string) (*gorm.DB, error) {
 	}
 
 	db, err := gorm.Open(sqlite.Open(dbPath), &gorm.Config{
-		Logger: logger.Default.LogMode(logger.Warn),
+		Logger:         logger.Default.LogMode(logger.Warn),
+		TranslateError: true, //把数据库错误翻译成 gorm.ErrDuplicatedKey 等标准错误
 	})
 	if err != nil {
 		return nil, fmt.Errorf("打开SQLite 数据库失败：%w", err)

@@ -3,7 +3,7 @@ package api
 import "time"
 
 type Friend struct {
-	ID      int    `json:"id,omitempty"`
+	ID      int64  `json:"id,omitempty"`
 	Name    string `json:"name"`
 	Avatar  string `json:"avatar,omitempty"`
 	SiteURL string `json:"site_url,omitempty"`
