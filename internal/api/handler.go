@@ -12,14 +12,16 @@ import (
 )
 
 type Handler struct {
-	db      *gorm.DB
-	friends *store.FriendStore
+	db        *gorm.DB
+	friends   *store.FriendStore
+	friendURL string
 }
 
-func NewHandler(db *gorm.DB) *Handler {
+func NewHandler(db *gorm.DB, friendURL string) *Handler {
 	return &Handler{
-		db:      db,
-		friends: store.NewFriendStore(db),
+		db:        db,
+		friends:   store.NewFriendStore(db),
+		friendURL: friendURL,
 	}
 }
 

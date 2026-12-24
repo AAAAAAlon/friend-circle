@@ -26,8 +26,8 @@ func setupRouter(t *testing.T) *gin.Engine {
 		sqlDB, _ := db.DB()
 		sqlDB.Close() // 测试结束后关连接（TempDir 的文件框架会删）
 	})
-
-	return NewRouter(db) // 装配好的路由（和 main.go 里一模一样的代码路径）
+	h := NewHandler(db, "")
+	return NewRouter(h) // 装配好的路由（和 main.go 里一模一样的代码路径）
 }
 
 // TestHealthz 打 /healthz，期望 200 + {"status":"ok"}

@@ -2,20 +2,22 @@ package api
 
 import (
 	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 )
 
-func NewRouter(db *gorm.DB) *gin.Engine {
-	h := NewHandler(db)
-
+func NewRouter(h *Handler) *gin.Engine {
 	r := gin.Default()
 
 	r.GET("/healthz", h.healthz)
-	r.GET("/v1/articles", h.listArticles)
-	r.GET("/v1/friends", h.listFriends)
-	r.GET("/v1/friends/:id", h.getFriend)
-	r.POST("/v1/friends", h.createFriend)
-	r.PUT("/v1/friends/:id", h.updateFriend)
-	r.DELETE("/v1/friends/:id", h.deleteFriend)
+
+	v1 := r.Group("/v1")
+	{
+		v1.GET("/articles", h.listArticles)
+		v1.GET("/friends", h.listFriends)
+		v1.GET("/friends/:id", h.getFriend)
+		v1.POST("/friends", h.createFriend)
+		v1.POST("/friends/sync", h.syncFriends)
+		v1.PUT("/friends/:id", h.updateFriend)
+		v1.DELETE("/friends/:id", h.deleteFriend)
+	}
 	return r
 }

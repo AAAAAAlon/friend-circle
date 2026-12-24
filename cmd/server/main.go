@@ -39,7 +39,8 @@ func main() {
 		_ = sqlDB.Close() // 下划线 = 明确告诉编译器"我知道有返回值，故意不要"
 	}()
 	// 第三步：装配路由（NewRouter 内部会自己 NewHandler）
-	router := api.NewRouter(db)
+	h := api.NewHandler(db, cfg.FriendsURL)
+	router := api.NewRouter(h)
 	// 第四步：包一层标准库 http.Server（比直接 router.Run 更可控）
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,

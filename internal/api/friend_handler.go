@@ -1,10 +1,15 @@
 package api
 
 import (
+	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strconv"
+	"time"
 
 	"github.com/AAAAAAlon/friend-circle/internal/store"
 	"github.com/gin-gonic/gin"
@@ -16,6 +21,13 @@ type createFriendRequest struct {
 	SiteURL   string `json:"site_url" binding:"required"`
 	FeedURL   string `json:"feed_url"`
 	AvatarURL string `json:"avatar"`
+}
+
+type friendFileEntry struct {
+	Name   string `json:"name" binding:"required"`
+	URL    string `json:"url" binding:"required"`
+	Feed   string `json:"feed"`
+	Avatar string `json:"avatar"`
 }
 
 func toFriendDTO(f store.Friend) Friend {
@@ -167,4 +179,74 @@ func (h *Handler) deleteFriend(c *gin.Context) {
 		return
 	}
 	c.Status(http.StatusNoContent)
+}
+
+func (h *Handler) syncFriends(c *gin.Context) {
+	if h.friendURL == "" {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "未配置 FRIENDS_URL，同步功能未启用"})
+		return
+	}
+
+	client := &http.Client{Timeout: 5 * time.Second}
+	resp, err := client.Get(h.friendURL)
+	if err != nil {
+		c.JSON(http.StatusBadGateway, gin.H{"error": "拉取友链列表失败" + err.Error()})
+		return
+	}
+	//延迟关闭body，释放链接
+	defer func() {
+		if err := resp.Body.Close(); err != nil {
+			slog.Warn("关闭响应体失败", "err", err)
+		}
+	}()
+
+	if resp.StatusCode != http.StatusOK {
+		c.JSON(http.StatusBadGateway, gin.H{"error": fmt.Sprintf("拉取友链列表失败，上游返回 %d", resp.StatusCode)})
+		return
+	}
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		c.JSON(http.StatusBadGateway, gin.H{"error": "读取友链列表失败: " + err.Error()})
+		return
+	}
+	var entries []friendFileEntry
+	if err := json.Unmarshal(body, &entries); err != nil {
+		c.JSON(http.StatusBadGateway, gin.H{"error": "友链列表格式错误: " + err.Error()})
+		return
+	}
+	added, updated := 0, 0
+	siteURLs := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		f := store.Friend{
+			Name:      entry.Name,
+			SiteURL:   entry.URL,
+			FeedURL:   entry.Feed,
+			AvatarURL: entry.Avatar,
+			Enabled:   true,
+		}
+		created, err := h.friends.UpsertBySiteURL(&f)
+		if err != nil {
+			slog.Warn("同步单条友链失败，已失败", "url", entry.URL, "err", err)
+			continue
+		}
+		if created {
+			added++
+		} else {
+			updated++
+		}
+		siteURLs = append(siteURLs, entry.URL)
+
+	}
+	// 数据库里 enabled 但不在本次名单里的 → 标记停用
+	disabled, err := h.friends.DisableMissing(siteURLs)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "停用失踪友链失败: " + err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"added":    added,
+		"updated":  updated,
+		"disabled": disabled,
+	})
 }
